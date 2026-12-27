@@ -1,6 +1,9 @@
 #include "pargrep/search.hpp"
 #include <gtest/gtest.h>
 #include <sstream>
+#include <filesystem>
+#include <fstream>
+#include <stdexcept>
 
 using namespace pargrep;
 
@@ -92,4 +95,27 @@ TEST(SearchStream, ReportsLineOnceWhenPatternRepeats)
 
 	EXPECT_EQ(matches[0].lineNumber, 1);
 	EXPECT_EQ(matches[0].text, "cat cat cat");
+}
+
+TEST(SearchFile, ReturnsMatchesFromFile)
+{
+	const auto path = std::filesystem::temp_directory_path() / "pargrep_search_file_test.txt";
+	{
+		std::ofstream file(path);
+		file << "dog\ncat\n";
+	}
+
+	const auto matches = searchFile(path, "cat");
+	std::filesystem::remove(path);
+
+	ASSERT_EQ(matches.size(), 1);
+
+	EXPECT_EQ(matches[0].lineNumber, 2);
+	EXPECT_EQ(matches[0].text, "cat");
+}
+
+TEST(SearchFile, ThrowsWhenFileDoesNotExist)
+{
+	const auto path = std::filesystem::temp_directory_path() / "not_exist_file.txt";
+	EXPECT_THROW(static_cast<void>(searchFile(path, "cat")), std::runtime_error);
 }

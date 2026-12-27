@@ -1,4 +1,7 @@
 #include "pargrep/search.hpp"
+#include <fstream>
+#include <stdexcept>
+#include <format>
 
 namespace pargrep
 {
@@ -19,5 +22,14 @@ namespace pargrep
 		}
 
 		return matches;
+	}
+
+	std::vector<Match> searchFile(const std::filesystem::path& path, std::string_view pattern)
+	{
+		std::ifstream file(path);
+		if (!file.is_open())
+			throw std::runtime_error(std::format("cannot open file {}", path.string()));
+
+		return searchStream(file, pattern);
 	}
 } // namespace pargrep
