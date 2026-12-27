@@ -14,8 +14,28 @@ namespace pargrep
 		std::string text;
 	};
 
+	struct FileMatches
+	{
+		std::filesystem::path path;
+		std::vector<Match> matches;
+	};
+
+	struct FileError
+	{
+		std::filesystem::path path;
+		std::string message;
+	};
+
+	struct SearchResult
+	{
+		std::vector<FileMatches> files;
+		std::vector<FileError> errors;
+	};
+
 	[[nodiscard]] bool containsText(std::string_view line, std::string_view pattern);
 	[[nodiscard]] std::vector<Match> searchStream(std::istream& input, std::string_view pattern);
 	[[nodiscard]] std::vector<Match> searchFile(const std::filesystem::path& path,
 												std::string_view pattern);
+	[[nodiscard]] SearchResult searchDirectory(const std::filesystem::path& directory,
+											   std::string_view pattern);
 } // namespace pargrep

@@ -4,6 +4,9 @@
 #include <filesystem>
 #include <fstream>
 #include <stdexcept>
+#include <string>
+#include <string_view>
+#include <algorithm>
 
 using namespace pargrep;
 
@@ -118,4 +121,93 @@ TEST(SearchFile, ThrowsWhenFileDoesNotExist)
 {
 	const auto path = std::filesystem::temp_directory_path() / "not_exist_file.txt";
 	EXPECT_THROW(static_cast<void>(searchFile(path, "cat")), std::runtime_error);
+}
+
+class SearchDirectory : public testing::Test
+{
+protected:
+	void SetUp() override
+	{
+		const std::string testName = testing::UnitTest::GetInstance()->current_test_info()->name();
+		directory = std::filesystem::temp_directory_path() / ("pargrep_" + testName);
+
+		std::filesystem::remove_all(directory);
+		std::filesystem::create_directories(directory);
+	}
+
+	void TearDown() override { std::filesystem::remove_all(directory); }
+
+	void writeFile(const std::filesystem::path& relativePath, std::string_view content)
+	{
+		const auto path = directory / relativePath;
+		std::filesystem::create_directories(path.parent_path());
+
+		std::ofstream file(path);
+		ASSERT_TRUE(file.is_open()) << "cannot create " << path;
+		file << content;
+	}
+
+	std::filesystem::path directory;
+};
+
+TEST_F(SearchDirectory, FindsMatchesInNestedDirectories)
+{
+	writeFile("a.txt", "dog\ncat\n");
+	writeFile("sub/deep/b.txt", "cat\n");
+
+	auto result = searchDirectory(directory, "cat");
+
+	ASSERT_EQ(result.files.size(), 2);
+	EXPECT_TRUE(result.errors.empty());
+
+	std::ranges::sort(result.files, {}, &FileMatches::path);
+
+	EXPECT_EQ(result.files[0].path, directory / "a.txt");
+	EXPECT_EQ(result.files[0].matches[0].lineNumber, 2);
+	EXPECT_EQ(result.files[0].matches[0].text, "cat");
+
+	EXPECT_EQ(result.files[1].path, directory / "sub/deep/b.txt");
+	EXPECT_EQ(result.files[1].matches[0].lineNumber, 1);
+	EXPECT_EQ(result.files[1].matches[0].text, "cat");
+}
+
+TEST_F(SearchDirectory, SkipsFilesWithoutMatches)
+{
+	writeFile("match.txt", "cat\n");
+	writeFile("other.txt", "dog\n");
+
+	const auto result = searchDirectory(directory, "cat");
+
+	ASSERT_EQ(result.files.size(), 1);
+	EXPECT_TRUE(result.errors.empty());
+
+	EXPECT_EQ(result.files[0].path, directory / "match.txt");
+}
+
+TEST_F(SearchDirectory, ReturnsEmptyForEmptyDirectory)
+{
+	const auto result = searchDirectory(directory, "cat");
+
+	EXPECT_TRUE(result.files.empty());
+	EXPECT_TRUE(result.errors.empty());
+}
+
+TEST_F(SearchDirectory, ThrowsWhenDirectoryDoesNotExist)
+{
+	EXPECT_THROW(static_cast<void>(searchDirectory(directory / "missing", "cat")),
+				 std::filesystem::filesystem_error);
+}
+
+TEST_F(SearchDirectory, ReportsErrorAndContinues)
+{
+	writeFile("a.txt", "cat\n");
+	std::filesystem::create_symlink("loop", directory / "loop");
+
+	const auto result = searchDirectory(directory, "cat");
+
+	ASSERT_EQ(result.files.size(), 1);
+	ASSERT_EQ(result.errors.size(), 1);
+
+	EXPECT_EQ(result.files[0].path, directory / "a.txt");
+	EXPECT_EQ(result.errors[0].path, directory / "loop");
 }
