@@ -25,7 +25,7 @@ TEST(ContainsText, ReturnsFalseWhenPatternIsLongerThanLine)
 	EXPECT_FALSE(containsText("ab", "abc"));
 }
 
-TEST(ContainsText, ThrowsOnEmptyPattern)
+TEST(ContainsText, ReturnsTrueForEmptyPattern)
 {
 	EXPECT_TRUE(containsText("hello", ""));
 }
