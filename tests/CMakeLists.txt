@@ -12,8 +12,19 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(googletest)
 
-add_executable(search_tests search_test.cpp)
-target_link_libraries(search_tests PRIVATE grep_core GTest::gtest_main)
+add_executable(grep_tests search_test.cpp cli_test.cpp)
+target_link_libraries(grep_tests PRIVATE grep_core GTest::gtest_main)
 
 include(GoogleTest)
-gtest_discover_tests(search_tests PROPERTIES TIMEOUT 10)
+gtest_discover_tests(grep_tests PROPERTIES TIMEOUT 10)
+
+add_test(NAME Cli.PrintsMatches COMMAND pargrep cat ${CMAKE_CURRENT_SOURCE_DIR}/data)
+set_tests_properties(Cli.PrintsMatches PROPERTIES PASS_REGULAR_EXPRESSION "animals.txt:2:cat")
+
+add_test(NAME Cli.FailsWhenNothingMatches COMMAND pargrep bird ${CMAKE_CURRENT_SOURCE_DIR}/data)
+add_test(NAME Cli.RejectsEmptyPattern COMMAND pargrep "" ${CMAKE_CURRENT_SOURCE_DIR}/data)
+add_test(NAME Cli.RejectsMissingArguments COMMAND pargrep ${CMAKE_CURRENT_SOURCE_DIR}/data)
+
+set_tests_properties(Cli.FailsWhenNothingMatches PROPERTIES WILL_FAIL ON)
+set_tests_properties(Cli.RejectsEmptyPattern PROPERTIES PASS_REGULAR_EXPRESSION "pattern cannot be empty")
+set_tests_properties(Cli.RejectsMissingArguments PROPERTIES PASS_REGULAR_EXPRESSION "usage: pargrep")
