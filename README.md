@@ -4,9 +4,28 @@
 
 A small grep-like tool in C++23 that searches for text in files and directories. The goal is to search many files at the same time on a thread pool and compare the speed with GNU grep.
 
-**Work in progress.** The search library works and is tested, but it is still single-threaded and there is no command-line program yet.
+**Work in progress.** The program works and is tested, but it is still single-threaded.
 
-## What works now
+## Usage
+
+```bash
+pargrep PATTERN PATH
+```
+
+`PATH` can be a file or a directory. Directories are searched with all their subdirectories. For example, in this repository:
+
+```console
+$ ./build/release/pargrep cat tests/data
+tests/data/animals.txt:2:cat
+```
+
+Matches are printed as `file:line:text` and errors go to standard error. The exit code is 0 when something was found, 1 when nothing was found and 2 on errors, like in grep.
+
+The search is case-sensitive and looks for plain text, not regular expressions.
+
+## Library
+
+The program is built on a small library:
 
 | Function | What it does |
 |---|---|
@@ -15,7 +34,7 @@ A small grep-like tool in C++23 that searches for text in files and directories.
 | `searchFile` | opens a file and searches it |
 | `searchDirectory` | searches a directory with all its subdirectories |
 
-The search is case-sensitive and looks for plain text, not regular expressions. If a file can't be read, `searchDirectory` adds it to the list of errors and keeps going.
+If a file can't be read, `searchDirectory` adds it to the list of errors and keeps going.
 
 ```cpp
 #include "pargrep/search.hpp"
@@ -34,7 +53,7 @@ int main()
 ## Plans
 
 - [x] Searching files and directories
-- [ ] Command-line program: `pargrep PATTERN PATH`
+- [x] Command-line program
 - [ ] Searching files in parallel on a thread pool
 - [ ] Options: ignoring case, regular expressions, filtering by file extension
 - [ ] Benchmarks against GNU grep
@@ -48,9 +67,11 @@ sudo apt-get install clang cmake ninja-build g++-14
 ```
 
 ```bash
-cmake --preset debug
-cmake --build --preset debug
-ctest --preset debug
+cmake --preset release
+cmake --build --preset release
+ctest --preset release
 ```
 
-The tests use GoogleTest. GitHub Actions runs them on every pull request in four presets: `debug`, `release`, `asan` (memory errors and undefined behavior) and `tsan` (data races).
+The program is then in `build/release/pargrep`.
+
+The tests use GoogleTest and also run the whole program. GitHub Actions runs them on every pull request in four presets: `debug`, `release`, `asan` (memory errors and undefined behavior) and `tsan` (data races).

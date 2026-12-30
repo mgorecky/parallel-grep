@@ -1,5 +1,53 @@
+#include <exception>
+#include <iostream>
+#include <pargrep/cli.hpp>
+#include <pargrep/search.hpp>
+#include <span>
+#include <filesystem>
+#include <utility>
+#include <vector>
+#include <cstddef>
 
-int main()
+int main(int argc, char* argv[])
 {
-	return 0;
+	try
+	{
+		const std::span<const char* const> arguments(argv, static_cast<std::size_t>(argc));
+		const auto [pattern, path] = pargrep::parseArguments(arguments.subspan(1));
+
+		pargrep::SearchResult result;
+		if (std::filesystem::is_directory(path))
+			result = pargrep::searchDirectory(path, pattern);
+		else
+		{
+			std::vector<pargrep::Match> fileMatches = pargrep::searchFile(path, pattern);
+			if (!fileMatches.empty())
+			{
+				result.files.emplace_back(path, std::move(fileMatches));
+			}
+		}
+
+		for (const auto& [filePath, matches] : result.files)
+		{
+			for (const auto& [lineNumber, text] : matches)
+			{
+				std::println(std::cout, "{}:{}:{}", filePath.string(), lineNumber, text);
+			}
+		}
+
+		for (const auto& error : result.errors)
+		{
+			std::println(std::cerr, "pargrep: {}", error.message);
+		}
+
+		if (!result.errors.empty())
+			return 2;
+
+		return result.files.empty() ? 1 : 0;
+	}
+	catch (const std::exception& e)
+	{
+		std::println(std::cerr, "pargrep: {}", e.what());
+		return 2;
+	}
 }
