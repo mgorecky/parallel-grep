@@ -32,3 +32,36 @@ TEST(CliArguments, ThrowsOnEmptyPattern)
 	const std::array arguments{"", "src"};
 	EXPECT_THROW(static_cast<void>(parseArguments(arguments)), std::invalid_argument);
 }
+
+TEST(CliArguments, ReadsThreadCount)
+{
+	const std::array arguments{"-j", "8", "TODO", "src"};
+	const auto options = parseArguments(arguments);
+
+	EXPECT_EQ(options.threadCount, 8);
+	EXPECT_EQ(options.pattern, "TODO");
+	EXPECT_EQ(options.path, "src");
+}
+
+TEST(CliArguments, LeavesThreadCountEmptyByDefault)
+{
+	const std::array arguments{"TODO", "src"};
+	const auto options = parseArguments(arguments);
+
+	EXPECT_FALSE(options.threadCount.has_value());
+}
+
+TEST(CliArguments, ThrowsWhenThreadCountIsMissing)
+{
+	const std::array arguments{"-j"};
+	EXPECT_THROW(static_cast<void>(parseArguments(arguments)), std::invalid_argument);
+}
+
+TEST(CliArguments, ThrowsOnInvalidThreadCount)
+{
+	for (const auto& invalid : {"abc", "4abc", "0", "-1", "257"})
+	{
+		const std::array arguments{"-j", invalid, "TODO", "src"};
+		EXPECT_THROW(static_cast<void>(parseArguments(arguments)), std::invalid_argument);
+	}
+}
