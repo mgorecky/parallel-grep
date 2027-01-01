@@ -10,22 +10,31 @@ permissions:
 
 jobs:
   test:
-    name: ${{ matrix.preset }}
-    runs-on: ubuntu-24.04
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
-        preset: [debug, release, asan, tsan]
+        include:
+          - { name: debug, os: ubuntu-24.04, preset: debug }
+          - { name: release, os: ubuntu-24.04, preset: release }
+          - { name: asan, os: ubuntu-24.04, preset: asan }
+          - { name: tsan, os: ubuntu-24.04, preset: tsan }
+          - { name: windows-debug, os: windows-2022, preset: debug }
+          - { name: windows-release, os: windows-2022, preset: release }
+          - { name: macos-debug, os: macos-26, preset: debug, compiler: g++-15 }
+          - { name: macos-release, os: macos-26, preset: release, compiler: g++-15 }
     steps:
       - uses: actions/checkout@v7
 
       - name: Install tools
+        if: runner.os == 'Linux'
         run: |
           sudo apt-get update
           sudo apt-get install -y clang ninja-build g++-14
 
       - name: Configure
-        run: cmake --preset ${{ matrix.preset }}
+        run: cmake --preset ${{ matrix.preset }} -DCMAKE_CXX_COMPILER=${{ matrix.compiler || 'clang++' }}
 
       - name: Build
         run: cmake --build --preset ${{ matrix.preset }}
