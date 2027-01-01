@@ -7,6 +7,8 @@
 #include <string>
 #include <string_view>
 #include <algorithm>
+#include <format>
+#include <cstdint>
 
 using namespace pargrep;
 
@@ -155,7 +157,7 @@ TEST_F(SearchDirectory, FindsMatchesInNestedDirectories)
 	writeFile("a.txt", "dog\ncat\n");
 	writeFile("sub/deep/b.txt", "cat\n");
 
-	auto result = searchDirectory(directory, "cat");
+	auto result = searchDirectory(directory, "cat", 2);
 
 	ASSERT_EQ(result.files.size(), 2);
 	EXPECT_TRUE(result.errors.empty());
@@ -176,7 +178,7 @@ TEST_F(SearchDirectory, SkipsFilesWithoutMatches)
 	writeFile("match.txt", "cat\n");
 	writeFile("other.txt", "dog\n");
 
-	const auto result = searchDirectory(directory, "cat");
+	const auto result = searchDirectory(directory, "cat", 2);
 
 	ASSERT_EQ(result.files.size(), 1);
 	EXPECT_TRUE(result.errors.empty());
@@ -186,7 +188,7 @@ TEST_F(SearchDirectory, SkipsFilesWithoutMatches)
 
 TEST_F(SearchDirectory, ReturnsEmptyForEmptyDirectory)
 {
-	const auto result = searchDirectory(directory, "cat");
+	const auto result = searchDirectory(directory, "cat", 2);
 
 	EXPECT_TRUE(result.files.empty());
 	EXPECT_TRUE(result.errors.empty());
@@ -194,7 +196,7 @@ TEST_F(SearchDirectory, ReturnsEmptyForEmptyDirectory)
 
 TEST_F(SearchDirectory, ThrowsWhenDirectoryDoesNotExist)
 {
-	EXPECT_THROW(static_cast<void>(searchDirectory(directory / "missing", "cat")),
+	EXPECT_THROW(static_cast<void>(searchDirectory(directory / "missing", "cat", 2)),
 				 std::filesystem::filesystem_error);
 }
 
@@ -203,11 +205,30 @@ TEST_F(SearchDirectory, ReportsErrorAndContinues)
 	writeFile("a.txt", "cat\n");
 	std::filesystem::create_symlink("loop", directory / "loop");
 
-	const auto result = searchDirectory(directory, "cat");
+	const auto result = searchDirectory(directory, "cat", 2);
 
 	ASSERT_EQ(result.files.size(), 1);
 	ASSERT_EQ(result.errors.size(), 1);
 
 	EXPECT_EQ(result.files[0].path, directory / "a.txt");
 	EXPECT_EQ(result.errors[0].path, directory / "loop");
+}
+
+TEST_F(SearchDirectory, ReturnsSameResultsForManyThreads)
+{
+	for (std::int32_t fileCount = 0; fileCount < 50; ++fileCount)
+	{
+		writeFile(std::format("file{}.txt", fileCount), "cat\n");
+	}
+
+	const auto resultSingleThread = searchDirectory(directory, "cat", 1);
+	const auto resultMultiThread = searchDirectory(directory, "cat", 8);
+
+	ASSERT_EQ(resultSingleThread.files.size(), 50);
+	EXPECT_TRUE(resultSingleThread.errors.empty());
+
+	ASSERT_EQ(resultMultiThread.files.size(), 50);
+	EXPECT_TRUE(resultMultiThread.errors.empty());
+
+	EXPECT_EQ(resultSingleThread.files, resultMultiThread.files);
 }
