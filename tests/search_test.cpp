@@ -232,3 +232,34 @@ TEST_F(SearchDirectory, ReturnsSameResultsForManyThreads)
 
 	EXPECT_EQ(resultSingleThread.files, resultMultiThread.files);
 }
+
+TEST_F(SearchDirectory, FindsMatchesInAllBatches)
+{
+	for (std::int32_t fileIndex = 0; fileIndex < 130; ++fileIndex)
+	{
+		writeFile(std::format("file{}.txt", fileIndex), "cat\n");
+	}
+
+	const auto result = searchDirectory(directory, "cat", 4);
+
+	EXPECT_EQ(result.files.size(), 130);
+	EXPECT_TRUE(result.errors.empty());
+}
+
+TEST_F(SearchDirectory, KeepsResultsWhenOneFileFails)
+{
+#ifdef _WIN32
+	GTEST_SKIP() << "file permissions work differently on Windows";
+#endif
+
+	writeFile("a.txt", "cat\n");
+	writeFile("b.txt", "cat\n");
+	writeFile("locked.txt", "cat\n");
+	std::filesystem::permissions(directory / "locked.txt", std::filesystem::perms::none);
+
+	const auto result = searchDirectory(directory, "cat", 2);
+
+	EXPECT_EQ(result.files.size(), 2);
+	ASSERT_EQ(result.errors.size(), 1);
+	EXPECT_EQ(result.errors[0].path, directory / "locked.txt");
+}
