@@ -7,6 +7,9 @@
 #include <utility>
 #include <vector>
 #include <cstddef>
+#include <thread>
+#include <cstdint>
+#include <algorithm>
 
 int main(int argc, char* argv[])
 {
@@ -14,10 +17,12 @@ int main(int argc, char* argv[])
 	{
 		const std::span<const char* const> arguments(argv, static_cast<std::size_t>(argc));
 		const auto [pattern, path] = pargrep::parseArguments(arguments.subspan(1));
+		const auto threadCount =
+			static_cast<std::int32_t>(std::max(1U, std::thread::hardware_concurrency()));
 
 		pargrep::SearchResult result;
 		if (std::filesystem::is_directory(path))
-			result = pargrep::searchDirectory(path, pattern, 4);
+			result = pargrep::searchDirectory(path, pattern, threadCount);
 		else
 		{
 			std::vector<pargrep::Match> fileMatches = pargrep::searchFile(path, pattern);
