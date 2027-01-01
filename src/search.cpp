@@ -4,6 +4,18 @@
 #include <stdexcept>
 #include <format>
 #include <utility>
+#include <cstdint>
+#include <future>
+#include "pargrep/thread_pool.hpp"
+
+namespace
+{
+	struct PendingSearch
+	{
+		std::filesystem::path path;
+		std::future<std::vector<pargrep::Match>> matches;
+	};
+} // namespace
 
 namespace pargrep
 {
@@ -35,9 +47,12 @@ namespace pargrep
 		return searchStream(file, pattern);
 	}
 
-	SearchResult searchDirectory(const std::filesystem::path& directory, std::string_view pattern)
+	SearchResult searchDirectory(const std::filesystem::path& directory, std::string_view pattern,
+								 std::int32_t threadCount)
 	{
 		SearchResult result;
+		ThreadPool pool(threadCount);
+		std::vector<PendingSearch> pending;
 		constexpr auto options = std::filesystem::directory_options::skip_permission_denied;
 
 		for (const auto& entry : std::filesystem::recursive_directory_iterator(directory, options))
@@ -47,15 +62,31 @@ namespace pargrep
 				if (!entry.is_regular_file())
 					continue;
 
-				std::vector<Match> fileMatches = searchFile(entry.path(), pattern);
-				if (fileMatches.empty())
-					continue;
+				const auto& path = entry.path();
 
-				result.files.push_back({.path = entry.path(), .matches = std::move(fileMatches)});
+				auto futureResult =
+					pool.submit([path, pattern] { return searchFile(path, pattern); });
+				pending.push_back({.path = path, .matches = std::move(futureResult)});
 			}
 			catch (const std::exception& e)
 			{
 				result.errors.push_back({.path = entry.path(), .message = e.what()});
+			}
+		}
+
+		for (auto& [path, futureMatches] : pending)
+		{
+			try
+			{
+				auto matches = futureMatches.get();
+				if (matches.empty())
+					continue;
+
+				result.files.push_back({.path = path, .matches = std::move(matches)});
+			}
+			catch (const std::exception& e)
+			{
+				result.errors.push_back({.path = path, .message = e.what()});
 			}
 		}
 

@@ -17,7 +17,7 @@ int main(int argc, char* argv[])
 
 		pargrep::SearchResult result;
 		if (std::filesystem::is_directory(path))
-			result = pargrep::searchDirectory(path, pattern);
+			result = pargrep::searchDirectory(path, pattern, 4);
 		else
 		{
 			std::vector<pargrep::Match> fileMatches = pargrep::searchFile(path, pattern);

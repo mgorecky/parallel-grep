@@ -5,6 +5,7 @@
 #include <vector>
 #include <istream>
 #include <filesystem>
+#include <cstdint>
 
 namespace pargrep
 {
@@ -12,12 +13,16 @@ namespace pargrep
 	{
 		std::size_t lineNumber;
 		std::string text;
+
+		bool operator==(const Match&) const = default;
 	};
 
 	struct FileMatches
 	{
 		std::filesystem::path path;
 		std::vector<Match> matches;
+
+		bool operator==(const FileMatches&) const = default;
 	};
 
 	struct FileError
@@ -37,5 +42,5 @@ namespace pargrep
 	[[nodiscard]] std::vector<Match> searchFile(const std::filesystem::path& path,
 												std::string_view pattern);
 	[[nodiscard]] SearchResult searchDirectory(const std::filesystem::path& directory,
-											   std::string_view pattern);
+											   std::string_view pattern, std::int32_t threadCount);
 } // namespace pargrep
