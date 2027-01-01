@@ -2,17 +2,21 @@
 
 [![CI](https://github.com/mgorecky/parallel-grep/actions/workflows/ci.yml/badge.svg)](https://github.com/mgorecky/parallel-grep/actions/workflows/ci.yml)
 
-A small grep-like tool in C++23 that searches for text in files and directories. The goal is to search many files at the same time on a thread pool and compare the speed with GNU grep.
+A small grep-like tool in C++23 that searches for text in files and directories. It searches many files at the same time on a thread pool.
 
-**Work in progress.** The program works and is tested, but it is still single-threaded.
+**Work in progress.** The program works and is tested. Next I want to compare its speed with GNU grep.
 
 ## Usage
 
 ```bash
-pargrep PATTERN PATH
+pargrep [-j N] PATTERN PATH
 ```
 
-`PATH` can be a file or a directory. Directories are searched with all their subdirectories. For example, in this repository:
+`PATH` can be a file or a directory. Directories are searched with all their subdirectories.
+
+`-j N` sets the number of threads, from 1 to 256. By default the program uses as many threads as the CPU has.
+
+For example, in this repository:
 
 ```console
 $ ./build/release/pargrep cat tests/data
@@ -32,9 +36,9 @@ The program is built on a small library:
 | `containsText` | checks if a line contains the given text |
 | `searchStream` | returns matching lines with their numbers from any `std::istream` |
 | `searchFile` | opens a file and searches it |
-| `searchDirectory` | searches a directory with all its subdirectories |
+| `searchDirectory` | searches a directory with all its subdirectories on a given number of threads |
 
-If a file can't be read, `searchDirectory` adds it to the list of errors and keeps going.
+Each file in `searchDirectory` is a separate task for the thread pool. The order of the results doesn't depend on the number of threads. If a file can't be read, `searchDirectory` adds it to the list of errors and keeps going.
 
 ```cpp
 #include "pargrep/search.hpp"
@@ -42,7 +46,7 @@ If a file can't be read, `searchDirectory` adds it to the list of errors and kee
 
 int main()
 {
-	const auto result = pargrep::searchDirectory("src", "TODO");
+	const auto result = pargrep::searchDirectory("src", "TODO", 4);
 
 	for (const auto& file : result.files)
 		for (const auto& match : file.matches)
@@ -54,7 +58,7 @@ int main()
 
 - [x] Searching files and directories
 - [x] Command-line program
-- [ ] Searching files in parallel on a thread pool
+- [x] Searching files in parallel on a thread pool
 - [ ] Options: ignoring case, regular expressions, filtering by file extension
 - [ ] Benchmarks against GNU grep
 
@@ -74,4 +78,10 @@ ctest --preset release
 
 The program is then in `build/release/pargrep`.
 
-The tests use GoogleTest and also run the whole program. GitHub Actions runs them on every pull request in four presets: `debug`, `release`, `asan` (memory errors and undefined behavior) and `tsan` (data races).
+The tests use GoogleTest and also run the whole program. GitHub Actions runs them on every pull request:
+
+| System | Compiler | Presets |
+|---|---|---|
+| Linux | Clang | `debug`, `release`, `asan` (memory errors and undefined behavior), `tsan` (data races) |
+| Windows | Clang | `debug`, `release` |
+| macOS | GCC | `debug`, `release` |
