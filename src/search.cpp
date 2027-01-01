@@ -7,15 +7,9 @@
 #include <cstdint>
 #include <future>
 #include "pargrep/thread_pool.hpp"
-
-namespace
-{
-	struct PendingSearch
-	{
-		std::filesystem::path path;
-		std::future<std::vector<pargrep::Match>> matches;
-	};
-} // namespace
+#include <algorithm>
+#include <iterator>
+#include <vector>
 
 namespace pargrep
 {
@@ -47,38 +41,15 @@ namespace pargrep
 		return searchStream(file, pattern);
 	}
 
-	SearchResult searchDirectory(const std::filesystem::path& directory, std::string_view pattern,
-								 std::int32_t threadCount)
+	static SearchResult searchBatch(const std::vector<std::filesystem::path>& paths,
+									std::string_view pattern)
 	{
 		SearchResult result;
-		ThreadPool pool(threadCount);
-		std::vector<PendingSearch> pending;
-		constexpr auto options = std::filesystem::directory_options::skip_permission_denied;
-
-		for (const auto& entry : std::filesystem::recursive_directory_iterator(directory, options))
+		for (const auto& path : paths)
 		{
 			try
 			{
-				if (!entry.is_regular_file())
-					continue;
-
-				const auto& path = entry.path();
-
-				auto futureResult =
-					pool.submit([path, pattern] { return searchFile(path, pattern); });
-				pending.push_back({.path = path, .matches = std::move(futureResult)});
-			}
-			catch (const std::exception& e)
-			{
-				result.errors.push_back({.path = entry.path(), .message = e.what()});
-			}
-		}
-
-		for (auto& [path, futureMatches] : pending)
-		{
-			try
-			{
-				auto matches = futureMatches.get();
+				auto matches = searchFile(path, pattern);
 				if (matches.empty())
 					continue;
 
@@ -88,6 +59,57 @@ namespace pargrep
 			{
 				result.errors.push_back({.path = path, .message = e.what()});
 			}
+		}
+		return result;
+	}
+
+	SearchResult searchDirectory(const std::filesystem::path& directory, std::string_view pattern,
+								 std::int32_t threadCount)
+	{
+		SearchResult result;
+		ThreadPool pool(threadCount);
+
+		constexpr std::size_t batchSize = 64;
+		std::vector<std::future<SearchResult>> pending;
+		std::vector<std::filesystem::path> batch;
+		const auto submitBatch = [&]
+		{
+			pending.push_back(pool.submit([paths = std::move(batch), pattern]
+										  { return searchBatch(paths, pattern); }));
+			batch.clear();
+		};
+
+		const auto appendBatch = [&](const std::filesystem::path& path)
+		{
+			batch.push_back(path);
+			if (batch.size() >= batchSize)
+				submitBatch();
+		};
+
+		constexpr auto options = std::filesystem::directory_options::skip_permission_denied;
+		for (const auto& entry : std::filesystem::recursive_directory_iterator(directory, options))
+		{
+			try
+			{
+				if (!entry.is_regular_file())
+					continue;
+
+				appendBatch(entry.path());
+			}
+			catch (const std::exception& e)
+			{
+				result.errors.push_back({.path = entry.path(), .message = e.what()});
+			}
+		}
+
+		if (!batch.empty())
+			submitBatch();
+
+		for (auto& future : pending)
+		{
+			auto batchResult = future.get();
+			std::ranges::move(batchResult.files, std::back_inserter(result.files));
+			std::ranges::move(batchResult.errors, std::back_inserter(result.errors));
 		}
 
 		return result;

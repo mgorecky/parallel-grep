@@ -4,7 +4,7 @@
 
 A small grep-like tool in C++23 that searches for text in files and directories. It searches many files at the same time on a thread pool.
 
-**Work in progress.** The program works and is tested. Next I want to speed up searching many small files.
+**Work in progress.** The program works and is tested. Next I want to add more options.
 
 ## Usage
 
@@ -38,7 +38,7 @@ The program is built on a small library:
 | `searchFile` | opens a file and searches it |
 | `searchDirectory` | searches a directory with all its subdirectories on a given number of threads |
 
-Each file in `searchDirectory` is a separate task for the thread pool. The order of the results doesn't depend on the number of threads. If a file can't be read, `searchDirectory` adds it to the list of errors and keeps going.
+`searchDirectory` splits the files into batches of 64, and each batch is a separate task for the thread pool. The order of the results doesn't depend on the number of threads. If a file can't be read, `searchDirectory` adds it to the list of errors and keeps going.
 
 ```cpp
 #include "pargrep/search.hpp"
@@ -60,11 +60,13 @@ Mean time in milliseconds for different numbers of threads, on an i9-12900K in W
 
 | Data | 1 | 2 | 4 | 8 | 16 | GNU grep |
 |---|---|---|---|---|---|---|
-| 20,000 small files | 175 | 56 | 103 | 350 | 370 | 61 |
-| 2,000 medium files | 131 | 67 | 35 | 20 | 39 | 130 |
-| 1 big file | 96 | 97 | 99 | 98 | 99 | 122 |
+| 20,000 small files | 61 | 34 | 20 | 20 | 21 | 57 |
+| 2,000 medium files | 108 | 60 | 33 | 21 | 15 | 130 |
+| 1 big file | 93 | 97 | 95 | 102 | 97 | 120 |
 
-With many small files, more threads make the program slower. I'm going to fix that next. One big file is a single task, so threads don't help there.
+At first every file was a separate task. With many small files the threads spent most of their time on the task queue, and 16 threads needed 370 ms, more than a single thread. Now one task is a batch of 64 files and the same search takes 21 ms.
+
+One big file is still a single task, so threads don't help there.
 
 To run the benchmark, build the `release` preset, install `hyperfine` and run `bash benchmark/run.sh`.
 
@@ -75,7 +77,7 @@ To run the benchmark, build the `release` preset, install `hyperfine` and run `b
 - [x] Searching files in parallel on a thread pool
 - [ ] Options: ignoring case, regular expressions, filtering by file extension
 - [x] Benchmarks against GNU grep
-- [ ] Faster search in many small files
+- [x] Faster search in many small files
 
 ## Build and test
 
