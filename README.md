@@ -4,7 +4,7 @@
 
 A small grep-like tool in C++23 that searches for text in files and directories. It searches many files at the same time on a thread pool.
 
-**Work in progress.** The program works and is tested. Next I want to compare its speed with GNU grep.
+**Work in progress.** The program works and is tested. Next I want to speed up searching many small files.
 
 ## Usage
 
@@ -54,13 +54,28 @@ int main()
 }
 ```
 
+## Benchmarks
+
+Mean time in milliseconds for different numbers of threads, on an i9-12900K in WSL2:
+
+| Data | 1 | 2 | 4 | 8 | 16 | GNU grep |
+|---|---|---|---|---|---|---|
+| 20,000 small files | 175 | 56 | 103 | 350 | 370 | 61 |
+| 2,000 medium files | 131 | 67 | 35 | 20 | 39 | 130 |
+| 1 big file | 96 | 97 | 99 | 98 | 99 | 122 |
+
+With many small files, more threads make the program slower. I'm going to fix that next. One big file is a single task, so threads don't help there.
+
+To run the benchmark, build the `release` preset, install `hyperfine` and run `bash benchmark/run.sh`.
+
 ## Plans
 
 - [x] Searching files and directories
 - [x] Command-line program
 - [x] Searching files in parallel on a thread pool
 - [ ] Options: ignoring case, regular expressions, filtering by file extension
-- [ ] Benchmarks against GNU grep
+- [x] Benchmarks against GNU grep
+- [ ] Faster search in many small files
 
 ## Build and test
 
