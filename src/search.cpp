@@ -10,8 +10,7 @@
 #include <algorithm>
 #include <iterator>
 #include <vector>
-#include <cctype>
-#include <ranges>
+#include "pargrep/matcher.hpp"
 
 namespace pargrep
 {
@@ -25,54 +24,38 @@ namespace pargrep
 		return std::ranges::contains(extensions, ext);
 	}
 
-	static char toLower(char c)
-	{
-		return static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
-	}
-
-	bool containsText(std::string_view line, std::string_view pattern, CaseMode caseMode)
-	{
-		if (caseMode == CaseMode::Sensitive)
-			return line.contains(pattern);
-
-		return std::ranges::contains_subrange(line | std::views::transform(toLower),
-											  pattern | std::views::transform(toLower));
-	}
-
-	std::vector<Match> searchStream(std::istream& input, std::string_view pattern,
-									CaseMode caseMode)
+	std::vector<Match> searchStream(std::istream& input, const Matcher& matcher)
 	{
 		std::vector<Match> matches;
 		std::string line;
 
 		for (std::size_t lineNumber = 1; std::getline(input, line); ++lineNumber)
 		{
-			if (containsText(line, pattern, caseMode))
+			if (matcher.matches(line))
 				matches.push_back({.lineNumber = lineNumber, .text = line});
 		}
 
 		return matches;
 	}
 
-	std::vector<Match> searchFile(const std::filesystem::path& path, std::string_view pattern,
-								  CaseMode caseMode)
+	std::vector<Match> searchFile(const std::filesystem::path& path, const Matcher& matcher)
 	{
 		std::ifstream file(path);
 		if (!file.is_open())
 			throw std::runtime_error(std::format("cannot open file {}", path.string()));
 
-		return searchStream(file, pattern, caseMode);
+		return searchStream(file, matcher);
 	}
 
 	static SearchResult searchBatch(const std::vector<std::filesystem::path>& paths,
-									std::string_view pattern, CaseMode caseMode)
+									const Matcher& matcher)
 	{
 		SearchResult result;
 		for (const auto& path : paths)
 		{
 			try
 			{
-				auto matches = searchFile(path, pattern, caseMode);
+				auto matches = searchFile(path, matcher);
 				if (matches.empty())
 					continue;
 
@@ -86,8 +69,8 @@ namespace pargrep
 		return result;
 	}
 
-	SearchResult searchDirectory(const std::filesystem::path& directory, std::string_view pattern,
-								 std::int32_t threadCount, CaseMode caseMode,
+	SearchResult searchDirectory(const std::filesystem::path& directory, const Matcher& matcher,
+								 std::int32_t threadCount,
 								 const std::vector<std::string>& extensions)
 	{
 		SearchResult result;
@@ -98,8 +81,8 @@ namespace pargrep
 		std::vector<std::filesystem::path> batch;
 		const auto submitBatch = [&]
 		{
-			pending.push_back(pool.submit([paths = std::move(batch), pattern, caseMode]
-										  { return searchBatch(paths, pattern, caseMode); }));
+			pending.push_back(pool.submit([paths = std::move(batch), &matcher]
+										  { return searchBatch(paths, matcher); }));
 			batch.clear();
 		};
 

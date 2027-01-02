@@ -12,7 +12,7 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(googletest)
 
-add_executable(grep_tests search_test.cpp cli_test.cpp task_queue_test.cpp thread_pool_test.cpp)
+add_executable(grep_tests search_test.cpp cli_test.cpp task_queue_test.cpp thread_pool_test.cpp matcher_test.cpp)
 target_link_libraries(grep_tests PRIVATE grep_core GTest::gtest_main)
 
 include(GoogleTest)
