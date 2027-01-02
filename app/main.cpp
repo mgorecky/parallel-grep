@@ -30,7 +30,10 @@ int main(int argc, char* argv[])
 		const auto caseMode =
 			option.ignoreCase ? pargrep::CaseMode::Insensitive : pargrep::CaseMode::Sensitive;
 
-		const pargrep::Matcher matcher(option.pattern, caseMode);
+		const auto patternMode =
+			option.useRegex ? pargrep::PatternMode::Regex : pargrep::PatternMode::Text;
+
+		const pargrep::Matcher matcher(option.pattern, caseMode, patternMode);
 
 		pargrep::SearchResult result;
 		if (std::filesystem::is_directory(option.path))
