@@ -52,5 +52,6 @@ namespace pargrep
 												CaseMode caseMode = CaseMode::Sensitive);
 	[[nodiscard]] SearchResult searchDirectory(const std::filesystem::path& directory,
 											   std::string_view pattern, std::int32_t threadCount,
-											   CaseMode caseMode = CaseMode::Sensitive);
+											   CaseMode caseMode = CaseMode::Sensitive,
+											   const std::vector<std::string>& extensions = {});
 } // namespace pargrep

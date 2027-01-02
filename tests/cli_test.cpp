@@ -92,3 +92,29 @@ TEST(CliArguments, ReturnsIgnoreCase)
 	const std::array defaults{"TODO", "src"};
 	EXPECT_FALSE(parseArguments(defaults).ignoreCase);
 }
+
+TEST(CliArguments, ReturnsExtensions)
+{
+	const std::array arguments{"--ext", "cpp,hpp", "TODO", "src"};
+	const auto options = parseArguments(arguments);
+
+	ASSERT_EQ(options.extensions.size(), 2);
+	EXPECT_EQ(options.extensions[0], ".cpp");
+	EXPECT_EQ(options.extensions[1], ".hpp");
+}
+
+TEST(CliArguments, AcceptsExtensionsWithDot)
+{
+	const std::array arguments{"--ext", ".cpp,.hpp", "TODO", "src"};
+	const auto options = parseArguments(arguments);
+
+	ASSERT_EQ(options.extensions.size(), 2);
+	EXPECT_EQ(options.extensions[0], ".cpp");
+	EXPECT_EQ(options.extensions[1], ".hpp");
+}
+
+TEST(CliArguments, ThrowsOnEmptyExtension)
+{
+	const std::array arguments{"--ext", "", "TODO", "src"};
+	EXPECT_THROW(static_cast<void>(parseArguments(arguments)), std::invalid_argument);
+}

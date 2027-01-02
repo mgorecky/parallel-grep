@@ -15,6 +15,16 @@
 
 namespace pargrep
 {
+	static bool hasExtension(const std::filesystem::path& path,
+							 const std::vector<std::string>& extensions)
+	{
+		if (extensions.empty())
+			return true;
+
+		const auto ext = path.extension().string();
+		return std::ranges::contains(extensions, ext);
+	}
+
 	static char toLower(char c)
 	{
 		return static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
@@ -77,7 +87,8 @@ namespace pargrep
 	}
 
 	SearchResult searchDirectory(const std::filesystem::path& directory, std::string_view pattern,
-								 std::int32_t threadCount, CaseMode caseMode)
+								 std::int32_t threadCount, CaseMode caseMode,
+								 const std::vector<std::string>& extensions)
 	{
 		SearchResult result;
 		ThreadPool pool(threadCount);
@@ -105,6 +116,9 @@ namespace pargrep
 			try
 			{
 				if (!entry.is_regular_file())
+					continue;
+
+				if (!hasExtension(entry.path(), extensions))
 					continue;
 
 				appendBatch(entry.path());

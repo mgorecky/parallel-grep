@@ -293,3 +293,21 @@ TEST_F(SearchDirectory, IgnoresCaseWhenRequested)
 	ASSERT_EQ(result.files[0].matches.size(), 1);
 	EXPECT_EQ(result.files[0].matches[0].text, "Hello World");
 }
+
+TEST_F(SearchDirectory, SearchesOnlyGivenExtensions)
+{
+	writeFile("a.cpp", "cat\n");
+	writeFile("b.hpp", "cat\n");
+	writeFile("c.txt", "cat\n");
+	writeFile("without_extension", "cat\n");
+
+	auto result = searchDirectory(directory, "cat", 2, CaseMode::Sensitive, {".cpp", ".hpp"});
+
+	ASSERT_EQ(result.files.size(), 2);
+	EXPECT_TRUE(result.errors.empty());
+
+	std::ranges::sort(result.files, {}, &FileMatches::path);
+
+	EXPECT_EQ(result.files[0].path, directory / "a.cpp");
+	EXPECT_EQ(result.files[1].path, directory / "b.hpp");
+}

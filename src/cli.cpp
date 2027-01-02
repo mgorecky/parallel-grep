@@ -16,6 +16,9 @@ namespace pargrep
 		app.add_option("PATTERN", options.pattern, "Pattern to search for")->required();
 		app.add_option("PATH", options.path, "Path to search in")->required();
 		app.add_flag("-i,--ignore-case", options.ignoreCase, "Ignore case when searching");
+		app.add_option("--ext", options.extensions, "File extensions to search in")
+			->delimiter(',')
+			->allow_extra_args(false);
 
 		try
 		{
@@ -34,6 +37,15 @@ namespace pargrep
 
 		if (options.pattern.empty())
 			throw std::invalid_argument("pattern cannot be empty");
+
+		for (auto& ext : options.extensions)
+		{
+			if (ext.empty())
+				throw std::invalid_argument("file extension cannot be empty");
+
+			if (!ext.starts_with('.'))
+				ext.insert(ext.begin(), '.');
+		}
 
 		return options;
 	}
