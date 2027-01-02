@@ -9,12 +9,17 @@ A small grep-like tool in C++23 that searches for text in files and directories.
 ## Usage
 
 ```bash
-pargrep [-j N] PATTERN PATH
+pargrep [OPTIONS] PATTERN PATH
 ```
 
 `PATH` can be a file or a directory. Directories are searched with all their subdirectories.
 
-`-j N` sets the number of threads, from 1 to 256. By default the program uses as many threads as the CPU has.
+| Option | What it does |
+|---|---|
+| `-j N`, `--threads N` | sets the number of threads, from 1 to 256; by default as many as the CPU has |
+| `-h`, `--help` | prints the help message |
+
+Options can go before or after the pattern and path. If the pattern starts with `-`, put `--` before it: `pargrep -- -x src`.
 
 For example, in this repository:
 
@@ -95,7 +100,9 @@ ctest --preset release
 
 The program is then in `build/release/pargrep`.
 
-The tests use GoogleTest and also run the whole program. GitHub Actions runs them on every pull request:
+CMake downloads [CLI11](https://github.com/CLIUtils/CLI11), which parses the arguments, and GoogleTest for the tests.
+
+The tests also run the whole program. GitHub Actions runs them on every pull request:
 
 | System | Compiler | Presets |
 |---|---|---|
