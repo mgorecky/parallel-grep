@@ -19,6 +19,7 @@ pargrep [OPTIONS] PATTERN PATH
 | `-j N`, `--threads N` | sets the number of threads, from 1 to 256; by default as many as the CPU has |
 | `-i`, `--ignore-case` | ignores the difference between upper and lower case |
 | `--ext EXT` | searches only files with the given extension; for more than one, use `--ext cpp,hpp` |
+| `--regex` | treats `PATTERN` as a regular expression |
 | `-h`, `--help` | prints the help message |
 
 Options can go before or after the pattern and path. If the pattern starts with `-`, put `--` before it: `pargrep -- -x src`.
@@ -32,7 +33,15 @@ tests/data/animals.txt:2:cat
 
 Matches are printed as `file:line:text` and errors go to standard error. The exit code is 0 when something was found, 1 when nothing was found and 2 on errors, like in grep.
 
-The search looks for plain text, not regular expressions. It is case-sensitive unless you use `-i`, which works only for ASCII letters, so `ż` and `Ż` are still different.
+By default the program looks for plain text. The search is case-sensitive unless you use `-i`, which works only for ASCII letters, so `ż` and `Ż` are still different.
+
+With `--regex` you can search for more than one word or match the start and end of a line. Put the expression in quotes, so the shell doesn't change it:
+
+```bash
+pargrep --regex "TODO|FIXME" src
+```
+
+Regular expressions use `std::regex`, which is much slower than searching for plain text. Some expressions can also crash the program on very long lines (tens of thousands of characters).
 
 ## Library
 
@@ -85,7 +94,8 @@ To run the benchmark, build the `release` preset, install `hyperfine` and run `b
 - [x] Searching files in parallel on a thread pool
 - [x] Ignoring case
 - [x] Filtering by file extension
-- [ ] Regular expressions
+- [x] Regular expressions
+- [ ] Faster and safer regular expressions
 - [x] Benchmarks against GNU grep
 - [x] Faster search in many small files
 
