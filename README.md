@@ -12,12 +12,13 @@ A small grep-like tool in C++23 that searches for text in files and directories.
 pargrep [OPTIONS] PATTERN PATH
 ```
 
-`PATH` can be a file or a directory. Directories are searched with all their subdirectories.
+`PATH` can be a file or a directory. Directories are searched with all their subdirectories. `--ext` works only for directories, and a file given as `PATH` is always searched.
 
 | Option | What it does |
 |---|---|
 | `-j N`, `--threads N` | sets the number of threads, from 1 to 256; by default as many as the CPU has |
 | `-i`, `--ignore-case` | ignores the difference between upper and lower case |
+| `--ext EXT` | searches only files with the given extension; for more than one, use `--ext cpp,hpp` |
 | `-h`, `--help` | prints the help message |
 
 Options can go before or after the pattern and path. If the pattern starts with `-`, put `--` before it: `pargrep -- -x src`.
@@ -82,7 +83,7 @@ To run the benchmark, build the `release` preset, install `hyperfine` and run `b
 - [x] Command-line program
 - [x] Searching files in parallel on a thread pool
 - [x] Ignoring case
-- [ ] Filtering by file extension
+- [x] Filtering by file extension
 - [ ] Regular expressions
 - [x] Benchmarks against GNU grep
 - [x] Faster search in many small files
