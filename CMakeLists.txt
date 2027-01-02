@@ -16,7 +16,7 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(cli11)
 
-add_library(grep_core src/search.cpp src/cli.cpp src/task_queue.cpp src/thread_pool.cpp)
+add_library(grep_core src/search.cpp src/cli.cpp src/task_queue.cpp src/thread_pool.cpp src/matcher.cpp)
 target_link_libraries(grep_core PUBLIC Threads::Threads PRIVATE CLI11::CLI11)
 target_include_directories(grep_core PUBLIC include)
 

@@ -10,6 +10,7 @@
 #include <thread>
 #include <cstdint>
 #include <algorithm>
+#include "pargrep/matcher.hpp"
 
 int main(int argc, char* argv[])
 {
@@ -29,15 +30,15 @@ int main(int argc, char* argv[])
 		const auto caseMode =
 			option.ignoreCase ? pargrep::CaseMode::Insensitive : pargrep::CaseMode::Sensitive;
 
+		const pargrep::Matcher matcher(option.pattern, caseMode);
+
 		pargrep::SearchResult result;
 		if (std::filesystem::is_directory(option.path))
-			result = pargrep::searchDirectory(option.path, option.pattern,
-											  option.threadCount.value_or(threadCount), caseMode,
-											  option.extensions);
+			result = pargrep::searchDirectory(
+				option.path, matcher, option.threadCount.value_or(threadCount), option.extensions);
 		else
 		{
-			std::vector<pargrep::Match> fileMatches =
-				pargrep::searchFile(option.path, option.pattern, caseMode);
+			std::vector<pargrep::Match> fileMatches = pargrep::searchFile(option.path, matcher);
 			if (!fileMatches.empty())
 			{
 				result.files.emplace_back(option.path, std::move(fileMatches));
