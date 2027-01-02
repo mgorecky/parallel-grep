@@ -32,7 +32,8 @@ int main(int argc, char* argv[])
 		pargrep::SearchResult result;
 		if (std::filesystem::is_directory(option.path))
 			result = pargrep::searchDirectory(option.path, option.pattern,
-											  option.threadCount.value_or(threadCount), caseMode);
+											  option.threadCount.value_or(threadCount), caseMode,
+											  option.extensions);
 		else
 		{
 			std::vector<pargrep::Match> fileMatches =

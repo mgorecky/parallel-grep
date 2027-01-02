@@ -4,6 +4,7 @@
 #include <string>
 #include <cstdint>
 #include <optional>
+#include <vector>
 
 namespace pargrep
 {
@@ -14,6 +15,7 @@ namespace pargrep
 		std::optional<std::int32_t> threadCount = std::nullopt;
 		std::string helpText;
 		bool ignoreCase = false;
+		std::vector<std::string> extensions;
 	};
 
 	[[nodiscard]] Options parseArguments(std::span<const char* const> arguments);
