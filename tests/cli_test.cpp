@@ -65,3 +65,21 @@ TEST(CliArguments, ThrowsOnInvalidThreadCount)
 		EXPECT_THROW(static_cast<void>(parseArguments(arguments)), std::invalid_argument);
 	}
 }
+
+TEST(CliArguments, AcceptsThreadCountAfterPath)
+{
+	const std::array arguments{"TODO", "src", "-j", "8"};
+	const auto options = parseArguments(arguments);
+
+	EXPECT_EQ(options.threadCount, 8);
+	EXPECT_EQ(options.pattern, "TODO");
+	EXPECT_EQ(options.path, "src");
+}
+
+TEST(CliArguments, ReturnsHelpText)
+{
+	const std::array arguments{"--help"};
+	const auto options = parseArguments(arguments);
+
+	EXPECT_FALSE(options.helpText.empty());
+}

@@ -27,4 +27,4 @@ add_test(NAME Cli.RejectsMissingArguments COMMAND pargrep ${CMAKE_CURRENT_SOURCE
 
 set_tests_properties(Cli.FailsWhenNothingMatches PROPERTIES WILL_FAIL ON)
 set_tests_properties(Cli.RejectsEmptyPattern PROPERTIES PASS_REGULAR_EXPRESSION "pattern cannot be empty")
-set_tests_properties(Cli.RejectsMissingArguments PROPERTIES PASS_REGULAR_EXPRESSION "usage: pargrep")
+set_tests_properties(Cli.RejectsMissingArguments PROPERTIES PASS_REGULAR_EXPRESSION "PATH is required")

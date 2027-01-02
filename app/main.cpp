@@ -15,11 +15,17 @@ int main(int argc, char* argv[])
 {
 	try
 	{
-		const std::span<const char* const> arguments(argv, static_cast<std::size_t>(argc));
-		const auto [pattern, path, requestedThreads] =
-			pargrep::parseArguments(arguments.subspan(1));
 		const auto threadCount =
 			static_cast<std::int32_t>(std::max(1U, std::thread::hardware_concurrency()));
+
+		const std::span<const char* const> arguments(argv, static_cast<std::size_t>(argc));
+		const auto [pattern, path, requestedThreads, helpText] =
+			pargrep::parseArguments(arguments.subspan(1));
+		if (!helpText.empty())
+		{
+			std::print(std::cout, "{}", helpText);
+			return 0;
+		}
 
 		pargrep::SearchResult result;
 		if (std::filesystem::is_directory(path))
