@@ -12,6 +12,7 @@ namespace pargrep
 		std::string pattern;
 		std::filesystem::path path;
 		std::optional<std::int32_t> threadCount = std::nullopt;
+		std::string helpText;
 	};
 
 	[[nodiscard]] Options parseArguments(std::span<const char* const> arguments);
