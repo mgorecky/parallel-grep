@@ -38,9 +38,9 @@ The search looks for plain text, not regular expressions. It is case-sensitive u
 
 The program is built on a small library:
 
-| Function | What it does |
+| Name | What it does |
 |---|---|
-| `containsText` | checks if a line contains the given text |
+| `Matcher` | holds the pattern and checks if a line matches it |
 | `searchStream` | returns matching lines with their numbers from any `std::istream` |
 | `searchFile` | opens a file and searches it |
 | `searchDirectory` | searches a directory with all its subdirectories on a given number of threads |
@@ -53,7 +53,8 @@ The program is built on a small library:
 
 int main()
 {
-	const auto result = pargrep::searchDirectory("src", "TODO", 4);
+	const pargrep::Matcher matcher("TODO");
+	const auto result = pargrep::searchDirectory("src", matcher, 4);
 
 	for (const auto& file : result.files)
 		for (const auto& match : file.matches)
