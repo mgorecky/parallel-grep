@@ -1,5 +1,6 @@
 #include <gtest/gtest.h>
 #include "pargrep/matcher.hpp"
+#include <stdexcept>
 
 using namespace pargrep;
 
@@ -36,4 +37,34 @@ TEST(Matcher, ReturnsFalseWhenPatternIsLongerThanLine)
 TEST(Matcher, ReturnsTrueForEmptyPattern)
 {
 	EXPECT_TRUE(Matcher("").matches("hello"));
+}
+
+TEST(Matcher, FindsRegexInLine)
+{
+	const auto matcher = Matcher("TODO|FIXME", CaseMode::Sensitive, PatternMode::Regex);
+	EXPECT_TRUE(matcher.matches("// FIXME: x"));
+	EXPECT_FALSE(matcher.matches("hello"));
+}
+
+TEST(Matcher, SupportsAnchorsInRegex)
+{
+	const auto matcher = Matcher("^cat", CaseMode::Sensitive, PatternMode::Regex);
+	EXPECT_TRUE(matcher.matches("cat dog"));
+	EXPECT_FALSE(matcher.matches("black cat"));
+}
+
+TEST(Matcher, IgnoresCaseInRegex)
+{
+	const auto matcher = Matcher("todo", CaseMode::Insensitive, PatternMode::Regex);
+	EXPECT_TRUE(matcher.matches("// TODO: x"));
+}
+
+TEST(Matcher, TreatsPatternAsTextByDefault)
+{
+	EXPECT_FALSE(Matcher("a.b").matches("axb"));
+}
+
+TEST(Matcher, ThrowsOnInvalidRegex)
+{
+	EXPECT_THROW(Matcher("(", CaseMode::Sensitive, PatternMode::Regex), std::invalid_argument);
 }

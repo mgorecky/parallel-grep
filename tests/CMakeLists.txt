@@ -27,6 +27,8 @@ add_test(NAME Cli.RejectsMissingArguments COMMAND pargrep ${CMAKE_CURRENT_SOURCE
 add_test(NAME Cli.IgnoresCase COMMAND pargrep -i CAT ${CMAKE_CURRENT_SOURCE_DIR}/data)
 add_test(NAME Cli.IgnoresCaseInSingleFile COMMAND pargrep -i CAT ${CMAKE_CURRENT_SOURCE_DIR}/data/animals.txt)
 add_test(NAME Cli.FiltersByExtension COMMAND pargrep --ext "cpp,hpp" cat ${CMAKE_CURRENT_SOURCE_DIR}/data)
+add_test(NAME Cli.SearchesWithRegex COMMAND pargrep --regex "^c.t$" ${CMAKE_CURRENT_SOURCE_DIR}/data)
+add_test(NAME Cli.RejectsInvalidRegex COMMAND pargrep --regex "(" ${CMAKE_CURRENT_SOURCE_DIR}/data)
 
 set_tests_properties(Cli.FailsWhenNothingMatches PROPERTIES WILL_FAIL ON)
 set_tests_properties(Cli.RejectsEmptyPattern PROPERTIES PASS_REGULAR_EXPRESSION "pattern cannot be empty")
@@ -34,3 +36,5 @@ set_tests_properties(Cli.RejectsMissingArguments PROPERTIES PASS_REGULAR_EXPRESS
 set_tests_properties(Cli.IgnoresCase PROPERTIES PASS_REGULAR_EXPRESSION "animals.txt:2:cat")
 set_tests_properties(Cli.IgnoresCaseInSingleFile PROPERTIES PASS_REGULAR_EXPRESSION "animals.txt:2:cat")
 set_tests_properties(Cli.FiltersByExtension PROPERTIES WILL_FAIL ON)
+set_tests_properties(Cli.SearchesWithRegex PROPERTIES PASS_REGULAR_EXPRESSION "animals.txt:2:cat")
+set_tests_properties(Cli.RejectsInvalidRegex PROPERTIES PASS_REGULAR_EXPRESSION "invalid regular expression")

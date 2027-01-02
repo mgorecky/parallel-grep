@@ -118,3 +118,12 @@ TEST(CliArguments, ThrowsOnEmptyExtension)
 	const std::array arguments{"--ext", "", "TODO", "src"};
 	EXPECT_THROW(static_cast<void>(parseArguments(arguments)), std::invalid_argument);
 }
+
+TEST(CliArguments, ReturnsUseRegex)
+{
+	const std::array arguments{"--regex", "TODO", "src"};
+	EXPECT_TRUE(parseArguments(arguments).useRegex);
+
+	const std::array defaults{"TODO", "src"};
+	EXPECT_FALSE(parseArguments(defaults).useRegex);
+}

@@ -19,6 +19,7 @@ namespace pargrep
 		app.add_option("--ext", options.extensions, "File extensions to search in")
 			->delimiter(',')
 			->allow_extra_args(false);
+		app.add_flag("--regex", options.useRegex, "Treat PATTERN as a regular expression");
 
 		try
 		{

@@ -16,6 +16,7 @@ namespace pargrep
 		std::string helpText;
 		bool ignoreCase = false;
 		std::vector<std::string> extensions;
+		bool useRegex = false;
 	};
 
 	[[nodiscard]] Options parseArguments(std::span<const char* const> arguments);
