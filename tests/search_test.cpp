@@ -18,6 +18,14 @@ TEST(ContainsText, ReportsWhetherPatternOccurs)
 	EXPECT_FALSE(containsText("hello world", "cat"));
 }
 
+TEST(ContainsText, IgnoresCaseWhenRequested)
+{
+	EXPECT_TRUE(containsText("Hello WORLD", "world", CaseMode::Insensitive));
+	EXPECT_TRUE(containsText("Hello WORLD", "hello", CaseMode::Insensitive));
+	EXPECT_TRUE(containsText("Hello WORLD", "HELLO", CaseMode::Insensitive));
+	EXPECT_FALSE(containsText("Hello WORLD", "cat", CaseMode::Insensitive));
+}
+
 TEST(ContainsText, IsCaseSensitive)
 {
 	EXPECT_TRUE(containsText("Hello", "Hello"));
@@ -100,6 +108,17 @@ TEST(SearchStream, ReportsLineOnceWhenPatternRepeats)
 
 	EXPECT_EQ(matches[0].lineNumber, 1);
 	EXPECT_EQ(matches[0].text, "cat cat cat");
+}
+
+TEST(SearchStream, KeepsOriginalTextWhenIgnoringCase)
+{
+	std::istringstream input("Hello World\n");
+	const auto matches = searchStream(input, "hello", CaseMode::Insensitive);
+
+	ASSERT_EQ(matches.size(), 1);
+
+	EXPECT_EQ(matches[0].lineNumber, 1);
+	EXPECT_EQ(matches[0].text, "Hello World");
 }
 
 TEST(SearchFile, ReturnsMatchesFromFile)
@@ -262,4 +281,15 @@ TEST_F(SearchDirectory, KeepsResultsWhenOneFileFails)
 	EXPECT_EQ(result.files.size(), 2);
 	ASSERT_EQ(result.errors.size(), 1);
 	EXPECT_EQ(result.errors[0].path, directory / "locked.txt");
+}
+
+TEST_F(SearchDirectory, IgnoresCaseWhenRequested)
+{
+	writeFile("file.txt", "Hello World\n");
+
+	const auto result = searchDirectory(directory, "hello", 2, CaseMode::Insensitive);
+
+	ASSERT_EQ(result.files.size(), 1);
+	ASSERT_EQ(result.files[0].matches.size(), 1);
+	EXPECT_EQ(result.files[0].matches[0].text, "Hello World");
 }

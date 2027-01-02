@@ -9,6 +9,12 @@
 
 namespace pargrep
 {
+	enum class CaseMode
+	{
+		Sensitive,
+		Insensitive
+	};
+
 	struct Match
 	{
 		std::size_t lineNumber;
@@ -37,10 +43,14 @@ namespace pargrep
 		std::vector<FileError> errors;
 	};
 
-	[[nodiscard]] bool containsText(std::string_view line, std::string_view pattern);
-	[[nodiscard]] std::vector<Match> searchStream(std::istream& input, std::string_view pattern);
+	[[nodiscard]] bool containsText(std::string_view line, std::string_view pattern,
+									CaseMode caseMode = CaseMode::Sensitive);
+	[[nodiscard]] std::vector<Match> searchStream(std::istream& input, std::string_view pattern,
+												  CaseMode caseMode = CaseMode::Sensitive);
 	[[nodiscard]] std::vector<Match> searchFile(const std::filesystem::path& path,
-												std::string_view pattern);
+												std::string_view pattern,
+												CaseMode caseMode = CaseMode::Sensitive);
 	[[nodiscard]] SearchResult searchDirectory(const std::filesystem::path& directory,
-											   std::string_view pattern, std::int32_t threadCount);
+											   std::string_view pattern, std::int32_t threadCount,
+											   CaseMode caseMode = CaseMode::Sensitive);
 } // namespace pargrep

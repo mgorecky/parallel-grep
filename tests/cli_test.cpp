@@ -83,3 +83,12 @@ TEST(CliArguments, ReturnsHelpText)
 
 	EXPECT_FALSE(options.helpText.empty());
 }
+
+TEST(CliArguments, ReturnsIgnoreCase)
+{
+	const std::array arguments{"-i", "TODO", "src"};
+	EXPECT_TRUE(parseArguments(arguments).ignoreCase);
+
+	const std::array defaults{"TODO", "src"};
+	EXPECT_FALSE(parseArguments(defaults).ignoreCase);
+}

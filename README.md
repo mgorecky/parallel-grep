@@ -17,6 +17,7 @@ pargrep [OPTIONS] PATTERN PATH
 | Option | What it does |
 |---|---|
 | `-j N`, `--threads N` | sets the number of threads, from 1 to 256; by default as many as the CPU has |
+| `-i`, `--ignore-case` | ignores the difference between upper and lower case |
 | `-h`, `--help` | prints the help message |
 
 Options can go before or after the pattern and path. If the pattern starts with `-`, put `--` before it: `pargrep -- -x src`.
@@ -30,7 +31,7 @@ tests/data/animals.txt:2:cat
 
 Matches are printed as `file:line:text` and errors go to standard error. The exit code is 0 when something was found, 1 when nothing was found and 2 on errors, like in grep.
 
-The search is case-sensitive and looks for plain text, not regular expressions.
+The search looks for plain text, not regular expressions. It is case-sensitive unless you use `-i`, which works only for ASCII letters, so `ż` and `Ż` are still different.
 
 ## Library
 
@@ -80,7 +81,9 @@ To run the benchmark, build the `release` preset, install `hyperfine` and run `b
 - [x] Searching files and directories
 - [x] Command-line program
 - [x] Searching files in parallel on a thread pool
-- [ ] Options: ignoring case, regular expressions, filtering by file extension
+- [x] Ignoring case
+- [ ] Filtering by file extension
+- [ ] Regular expressions
 - [x] Benchmarks against GNU grep
 - [x] Faster search in many small files
 

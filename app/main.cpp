@@ -19,24 +19,27 @@ int main(int argc, char* argv[])
 			static_cast<std::int32_t>(std::max(1U, std::thread::hardware_concurrency()));
 
 		const std::span<const char* const> arguments(argv, static_cast<std::size_t>(argc));
-		const auto [pattern, path, requestedThreads, helpText] =
-			pargrep::parseArguments(arguments.subspan(1));
-		if (!helpText.empty())
+		const auto option = pargrep::parseArguments(arguments.subspan(1));
+		if (!option.helpText.empty())
 		{
-			std::print(std::cout, "{}", helpText);
+			std::print(std::cout, "{}", option.helpText);
 			return 0;
 		}
 
+		const auto caseMode =
+			option.ignoreCase ? pargrep::CaseMode::Insensitive : pargrep::CaseMode::Sensitive;
+
 		pargrep::SearchResult result;
-		if (std::filesystem::is_directory(path))
-			result =
-				pargrep::searchDirectory(path, pattern, requestedThreads.value_or(threadCount));
+		if (std::filesystem::is_directory(option.path))
+			result = pargrep::searchDirectory(option.path, option.pattern,
+											  option.threadCount.value_or(threadCount), caseMode);
 		else
 		{
-			std::vector<pargrep::Match> fileMatches = pargrep::searchFile(path, pattern);
+			std::vector<pargrep::Match> fileMatches =
+				pargrep::searchFile(option.path, option.pattern, caseMode);
 			if (!fileMatches.empty())
 			{
-				result.files.emplace_back(path, std::move(fileMatches));
+				result.files.emplace_back(option.path, std::move(fileMatches));
 			}
 		}
 
