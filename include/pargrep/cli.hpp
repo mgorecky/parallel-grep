@@ -13,6 +13,7 @@ namespace pargrep
 		std::filesystem::path path;
 		std::optional<std::int32_t> threadCount = std::nullopt;
 		std::string helpText;
+		bool ignoreCase = false;
 	};
 
 	[[nodiscard]] Options parseArguments(std::span<const char* const> arguments);

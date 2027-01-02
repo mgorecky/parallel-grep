@@ -15,6 +15,7 @@ namespace pargrep
 			->check(CLI::Range(1, 256));
 		app.add_option("PATTERN", options.pattern, "Pattern to search for")->required();
 		app.add_option("PATH", options.path, "Path to search in")->required();
+		app.add_flag("-i,--ignore-case", options.ignoreCase, "Ignore case when searching");
 
 		try
 		{

@@ -24,7 +24,11 @@ set_tests_properties(Cli.PrintsMatches PROPERTIES PASS_REGULAR_EXPRESSION "anima
 add_test(NAME Cli.FailsWhenNothingMatches COMMAND pargrep bird ${CMAKE_CURRENT_SOURCE_DIR}/data)
 add_test(NAME Cli.RejectsEmptyPattern COMMAND pargrep "" ${CMAKE_CURRENT_SOURCE_DIR}/data)
 add_test(NAME Cli.RejectsMissingArguments COMMAND pargrep ${CMAKE_CURRENT_SOURCE_DIR}/data)
+add_test(NAME Cli.IgnoresCase COMMAND pargrep -i CAT ${CMAKE_CURRENT_SOURCE_DIR}/data)
+add_test(NAME Cli.IgnoresCaseInSingleFile COMMAND pargrep -i CAT ${CMAKE_CURRENT_SOURCE_DIR}/data/animals.txt)
 
 set_tests_properties(Cli.FailsWhenNothingMatches PROPERTIES WILL_FAIL ON)
 set_tests_properties(Cli.RejectsEmptyPattern PROPERTIES PASS_REGULAR_EXPRESSION "pattern cannot be empty")
 set_tests_properties(Cli.RejectsMissingArguments PROPERTIES PASS_REGULAR_EXPRESSION "PATH is required")
+set_tests_properties(Cli.IgnoresCase PROPERTIES PASS_REGULAR_EXPRESSION "animals.txt:2:cat")
+set_tests_properties(Cli.IgnoresCaseInSingleFile PROPERTIES PASS_REGULAR_EXPRESSION "animals.txt:2:cat")
